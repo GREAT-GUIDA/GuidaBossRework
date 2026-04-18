@@ -1,0 +1,3 @@
+displayName = Guida‘s Boss Rework (Boss重做)
+author = Guida
+version = 0.1

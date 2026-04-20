@@ -8,11 +8,8 @@
     <DebugMod>string.Empty</DebugMod>
     <PathNamespace>GuidaSharedCode</PathNamespace>
   </PropertyGroup>
-	<ItemGroup>
-	  <AdditionalFiles Remove="Content\BoC\BoCMinion.png" />
-	  <AdditionalFiles Remove="Content\BoC\BoCNPC.png" />
-	  <AdditionalFiles Remove="Content\BoC\BoCNPC_Head_Boss.png" />
-	</ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
 	<ItemGroup>
 	  <PackageReference Include="Solaestas.tModLoader.ModBuilder" Version="1.6.1" />
 	</ItemGroup>

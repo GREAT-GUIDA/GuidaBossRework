@@ -41,8 +41,9 @@ namespace GuidaBossRework.Content.Particles
             var drawColor = Color.Lerp(color.OffsetHSL(ai[0] * 0.2f - 0.1f, 0, 0), lightColor.MultiplyRGBA(color), 0.5f);
             var pos = position - Main.screenPosition;
             var scl = scale * 1.2f;
+            if(light > 0f)spriteBatch.EndAndBeginAdd();
             spriteBatch.Draw(texture, pos, rect, drawColor * alpha, rotation, rect.Size() / 2, scl, SpriteEffects.None, 0f);
-
+            spriteBatch.EndAndBeginDefault();
             //if (type == 1) scl = scale * GuidaUtils.Smoothstep(0, 60, timeLeft);
             //var pos = position - Main.screenPosition;
             //if (type == 2) pos = position;

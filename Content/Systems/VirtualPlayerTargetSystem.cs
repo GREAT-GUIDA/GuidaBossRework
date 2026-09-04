@@ -1,4 +1,4 @@
-﻿using GuidaSharedCode;
+using GuidaSharedCode;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -23,8 +23,10 @@ namespace GuidaBossRework // 替换为你的命名空间
         public override void Unload() {
             if (!Main.dedServ) {
                 Main.OnResolutionChanged -= ResizeTarget;
-                PlayerTarget?.Dispose();
-                PlayerTarget = null;
+                Main.RunOnMainThread(() => {
+                    PlayerTarget?.Dispose();
+                    PlayerTarget = null;
+                });
             }
         }
 

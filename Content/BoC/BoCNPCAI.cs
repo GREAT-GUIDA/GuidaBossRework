@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using System;
 using Terraria;
 using Terraria.ID;
@@ -47,6 +47,7 @@ namespace GuidaBossRework.Content.BoC {
                     var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Center.Y,
                         ModContent.NPCType<BoCMinion>(), 0, NPC.whoAmI, angle, 0f, 0f);
                     npc.scale = -1;
+                    SoundEngine.PlaySound(SoundID.Item8, NPC.Center);
 
                     // 将生成的仆从索引存入数组
                     IntroMinions[(int)Counter] = npc.whoAmI;
@@ -92,50 +93,16 @@ namespace GuidaBossRework.Content.BoC {
                 rate = 0f;
             }
 
-
-            // 这里的 180 是触发间隔 (180帧 = 3秒)，你可以自由调整
-            if (GlobalTimer % 180 == 0) {
-                // 弹幕生成必须限制在服务端或单人模式，防止多人联机时弹幕数量翻倍
+            if (Timer % 180 == 0 && Timer <= (MaxSizeTime - 760)) {
                 if (Main.netMode != NetmodeID.MultiplayerClient) {
-
-                    // 1. 寻找随机位置：在 Boss 身边 150 到 400 像素的圆环区域内随机找一点
-                    // 这样既不会离得太远失去压迫感，也不会直接刷在 Boss 身体里看不清
+                    // 寻找随机位置
                     Vector2 randomDir = Main.rand.NextVector2CircularEdge(1f, 1f);
                     float randomDist = Main.rand.NextFloat(350f, 400f);
                     Vector2 spawnPos = NPC.Center + randomDir * randomDist;
 
-                    // 也可以选择在玩家周围生成，只需把上面的 NPC.Center 换成 player.Center
-
-                    // 播放血肉爆裂的音效
-                    SoundEngine.PlaySound(SoundID.Item17, spawnPos);
-
-                    // 2. 释放开花弹幕
-                    int projCount = 12; // 一圈弹幕的数量 (花瓣数)
-                    float speed = 6f;   // 弹幕向外扩散的速度
-
-                    // 给整圈弹幕加一个随机的基础旋转角，这样每次开花的角度都不一样，避免死角固定
-                    float baseAngleOffset = Main.rand.NextFloat(MathHelper.TwoPi);
-
-                    for (int i = 0; i < projCount; i++) {
-                        // 将 360 度 (TwoPi) 等分成 projCount 份，加上基础偏移角
-                        float angle = baseAngleOffset + (MathHelper.TwoPi / projCount) * i;
-                        Vector2 velocity = angle.ToRotationVector2() * speed;
-
-                        // 随机决定是红黑配色(0)还是红白配色(1)，也就是我们之前写在 BoCProjectile 里的 ai[0]
-                        float colorType = Main.rand.NextBool() ? 0f : 1f;
-
-                        Projectile.NewProjectile(NPC.GetSource_FromAI(), spawnPos, velocity,
-                            ModContent.ProjectileType<BoCProjectile>(), 15, 0, Main.myPlayer, colorType);
-                    }
-
-                    // 3. 视觉优化：在爆开的位置生成一团血雾粒子
-                    // 这不仅仅是好看，也是给玩家的视觉反馈，告诉他们“这里刚才爆了东西”
-                    for (int d = 0; d < 15; d++) {
-                        Dust dust = Dust.NewDustDirect(spawnPos - new Vector2(10, 10), 20, 20, DustID.Blood);
-                        dust.velocity = Main.rand.NextVector2Circular(5f, 5f);
-                        dust.scale = Main.rand.NextFloat(1.5f, 2.2f);
-                        dust.noGravity = true;
-                    }
+                    // 生成预警心脏！剩下的跳动动画和爆炸开花全由 BoCHeartVisual 自己处理
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), spawnPos, Vector2.Zero,
+                        ModContent.ProjectileType<BoCHeart>(), 0, 0, Main.myPlayer);
                 }
             }
 
@@ -151,7 +118,7 @@ namespace GuidaBossRework.Content.BoC {
                 NPC.scale = (2 + rate * 4) * bossEffect.screenScale;
                 visualLen = (MathHelper.Max(1f - rate, 0) * 10f + 2f);
                 evilLight = 1 - 0.4f * GuidaUtils.Smoothstep(StartExplode, MaxSizeTime, Timer);
-                opacity = rate * 0.1f;
+                opacity = rate * 0.07f;
                 LightMultiplyerSystem.GlobalLightMultiplier = 1 - GuidaUtils.Smoothstep(0.3f, 1, rate);
             }
 
@@ -184,8 +151,8 @@ namespace GuidaBossRework.Content.BoC {
                 ScreenTwistSystem.UBloomIntensity += (GuidaUtils.Smoothstep(30, 0, timer2) + GuidaUtils.Smoothstep(60 - 2, 60, timer2)) * 0.2f;
 
                 if (timer1 == 60 * 4 - 5) {
-                    var modifier = new PunchModifier(NPC.Center, new Vector2(0, 1), 5f, 2f, 60, -1);
-                    ModContent.GetInstance<CameraModifySystem>().AddModifier(modifier);
+                    Main.instance.CameraModifiers.Add(new PunchCameraModifier(
+                        NPC.Center, new Vector2(0, 1), 5f, 2f, 60, 1000f, FullName));
                 }
             }
 
@@ -216,7 +183,7 @@ namespace GuidaBossRework.Content.BoC {
                         radiusX *= breath;
                         radiusY *= breath;
 
-                        float regR = 350 * ((float)Math.Sin(uniqueSeed * 9) * 0.1f + 1.0f);
+                        float regR = 350 * ((float)Math.Sin(uniqueSeed * 9) * 0.1f + 1.02f);
                         radiusX = MathHelper.Lerp(radiusX, regR, GuidaUtils.Smoothstep(StartGrowth, StartGrowth + 200, Timer));
                         radiusY = MathHelper.Lerp(radiusY, regR, GuidaUtils.Smoothstep(StartGrowth, StartGrowth + 200, Timer));
 
@@ -248,7 +215,7 @@ namespace GuidaBossRework.Content.BoC {
                                 warningLine.smaller = false;
                                 warningLine.color = BoCNPC.bocRed2;
                                 warningLine.color2 = Color.Black;
-                                warningLine.time = 40;
+                                warningLine.time = 45;
                                 warningLine.alpha = 0.5f;
 
                                 var pt = ParticleManager.Instance.NewParticle<StarParticle>(minion.Center, Main.rand.NextVector2Circular(20, 20));
@@ -257,22 +224,22 @@ namespace GuidaBossRework.Content.BoC {
                                 pt.ring = false;
                                 pt.scale = 3f;
                             }
-                            if (dashState < 25) {
+                            if (dashState < 30) {
                                 // 阶段 1：蓄势 (后退)
                                 // 沿圆心向外的方向后退，速度随时间减慢(25-dashState)，营造“拉弓”的阻力感
-                                float pullBackSpeed = (25f - dashState) * 0.3f;
+                                float pullBackSpeed = (30f - dashState) * 0.3f;
                                 minion.velocity = outward * pullBackSpeed;
 
-                            } else if (dashState == 25) {
+                            } else if (dashState == 30) {
                                 // 阶段 2：爆发冲刺
                                 angle += 1; // 核心：瞬间将目标轨道反转 180 度到圆的对面
-
+                                minion.knockBackResist = 0;
                                 // 朝着圆心/对面爆射
-                                
+
                                 //SoundEngine.PlaySound(SoundID.Item17, minion.Center);
                             } else {
-                                if (dashState <= 30) minion.velocity = -outward * 14f;
-                                if (dashState > 90) {
+                                if (dashState <= 35) minion.velocity = -outward * 14f;
+                                if (dashState > 95) {
                                     // 阶段 3：冲刺结束，重置状态
                                     // 此时仆从已经飞到了对面，由于 angle 已经 +Pi，
                                     // 它会无缝被 targetPos 的 Lerp 接住，重新融入圆周运动。
@@ -291,10 +258,11 @@ namespace GuidaBossRework.Content.BoC {
                                 for (int p = 0; p < 20; p++) {
                                     var pt = ParticleManager.Instance.NewParticle<BloodParticle>(minion.Center + Main.rand.NextVector2Square(-5, 5), Vector2.Zero);
                                     pt.timeLeft = 40;
-                                    pt.scale = 1f;
+                                    pt.scale = 0.9f + Main.rand.NextFloat() * 0.5f;
                                     var rnd = 0;
                                     pt.color = Color.Lerp(Color.White, new Color(100, 100, 100), rnd);
                                     pt.velocity = NPC.velocity * 0.5f - NPC.velocity.SafeNormalize(Vector2.Zero) * 5f + Main.rand.NextVector2Circular(5, 5);
+                                    if (Main.rand.Next(2) == 0) pt.light = 0.1f;
                                 }
                             }
                         } else {
@@ -330,19 +298,26 @@ namespace GuidaBossRework.Content.BoC {
                     }
                 }
             }*/
+            if(Timer >= (StartGrowth + 200) && Timer <= (StartExplode - 60)) {
+                var dash = false;
+                if (Timer % 90 == 0) dash = true;
 
-            if (Timer >= (StartGrowth + 200) && Timer <= (StartExplode - 60) && Timer % 60 == 0 && Counter > 0) {
-                int dashIndex = IntroMinions[(int)((Timer / 60) % Counter)];
 
-                if (dashIndex >= 0 && dashIndex < Main.maxNPCs) {
-                    NPC dashMinion = Main.npc[dashIndex];
-                    idealPos = NPC.position;
-                    // 必须加上条件 dashMinion.ai[2] == 0，防止同一个仆从在冲刺途中再次被选中抽搐
-                    if (dashMinion.active && dashMinion.type == ModContent.NPCType<BoCMinion>() && dashMinion.ai[2] == 0) {
-                        dashMinion.ai[2] = 1; // 激活蓄力冲刺状态机
+                if (dash && Counter > 0) {
+                    int dashIndex = IntroMinions[(int)((Timer / 60) % Counter)];
+
+                    if (dashIndex >= 0 && dashIndex < Main.maxNPCs) {
+                        NPC dashMinion = Main.npc[dashIndex];
+                        idealPos = NPC.position;
+                        // 必须加上条件 dashMinion.ai[2] == 0，防止同一个仆从在冲刺途中再次被选中抽搐
+                        if (dashMinion.active && dashMinion.type == ModContent.NPCType<BoCMinion>() && dashMinion.ai[2] == 0) {
+                            dashMinion.ai[2] = 1; // 激活蓄力冲刺状态机
+                        }
                     }
                 }
             }
+
+            
         }
     }
 }

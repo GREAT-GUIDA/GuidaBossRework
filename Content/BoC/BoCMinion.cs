@@ -70,7 +70,7 @@ namespace GuidaBossRework.Content.BoC {
             lightTrail.trailStart = 0;
 
 
-            if(longerTrail > 0)
+            //if(longerTrail > 0)
 
             light = 0.5f;
 
@@ -90,6 +90,7 @@ namespace GuidaBossRework.Content.BoC {
                     pt2.scale = pt.scale;
                     pt2.color = pt.color;
                     pt2.velocity = pt.velocity;
+                    if (Main.rand.Next(2) == 0) pt.light = 0.1f;
                 }
 
                 var tc = ParticleManager.Instance.NewParticle<TwistCircleParticle>(NPC.Center, NPC.velocity * 0.9f);
@@ -98,6 +99,7 @@ namespace GuidaBossRework.Content.BoC {
                 tc.time = (int)(tc.time * 0.5f);
             }
             ScreenEffectSystem.AddGlow(NPC.Center, Color.White, 1.2f, 0.8f);
+
 
         }
         public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) {
@@ -126,6 +128,11 @@ namespace GuidaBossRework.Content.BoC {
 
                 var alp = (float)NPC.alpha / 255;
 
+                spriteBatch.EndAndBeginAdd();
+                spriteBatch.Draw(ModAsset.TexGlow.Value, drawPos, null, BoCNPC.bocRed1 * 0.32f, NPC.rotation, ModAsset.TexGlow.Size() / 2, scale * 0.19f, SpriteEffects.None, 0f);
+
+
+
                 spriteBatch.EndAndBeginShaderAdd(ModAsset.ShaAfterImage.Value);
                 ModAsset.ShaAfterImage.Value.Apply(s => {
                     s.Parameters["uIntensity"].SetValue(1f);
@@ -148,7 +155,7 @@ namespace GuidaBossRework.Content.BoC {
                 spriteBatch.EndAndBeginDefault();
                 NPC.frame = texture.Frame(1, Main.npcFrameCount[Type], 0, 0);
                 Lighting.AddLight(NPC.Center, light, light, light);
-
+                //Main.NewText(light);
             }
 
 
